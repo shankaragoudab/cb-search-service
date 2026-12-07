@@ -38,6 +38,7 @@ public class Constants {
     public static final String ID = "id";
     public static final String API_VERSION_1 = "1.0";
     public static final String X_AUTH_TOKEN = "x-authenticated-user-token";
+    public static final String X_CHANNEL_ID = "x-channel-id";
     public static final String USER_ID_DOESNT_EXIST = "User Id doesn't exist! Please supply a valid auth token";
     public static final String SEARCH_OPERATION_LESS_THAN = "<";
     public static final String SEARCH_OPERATION_GREATER_THAN = ">";
@@ -78,6 +79,8 @@ public class Constants {
     public static final String UNIQUE_ID = "unique_id";
     public static final String SEARCH_CATEGORY = "search_category";
     public static final String SEARCH_CATEGORY_KEY = "searchCategory";
+    public static final String CDATA = "cdata";
+    public static final String TYPE = "type";
     public static final String PROCESSED_QUERY = "processedQuery";
     public static final String ACTUAL_QUERY = "actualQuery";
     public static final String TIMESTAMP = "timestamp";

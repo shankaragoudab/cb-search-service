@@ -25,20 +25,23 @@ public class SearchServiceImpl implements SearchService {
     private final CacheService cacheService;
     private final ObjectMapper objectMapper;
     private final CbServerProperties cbServerProperties;
+    private final TelemetryService telemetryService;
 
     public SearchServiceImpl(AccessTokenValidator accessTokenValidator,
                              CassandraOperation cassandraOperation,
                              CacheService cacheService,
                              ObjectMapper objectMapper,
-                             CbServerProperties cbServerProperties) {
+                             CbServerProperties cbServerProperties,
+                             TelemetryService telemetryService) {
         this.accessTokenValidator = accessTokenValidator;
         this.cassandraOperation = cassandraOperation;
         this.cacheService = cacheService;
         this.objectMapper = objectMapper;
         this.cbServerProperties = cbServerProperties;
+        this.telemetryService = telemetryService;
     }
     @Override
-    public ApiResponse createUserRecentSearches(JsonNode searchQuery, String token) {
+    public ApiResponse createUserRecentSearches(JsonNode searchQuery, String token, String channel) {
         ApiResponse response = ApiResponse.createDefaultResponse(Constants.API_RECENT_SEARCH_CREATE);
         String userId = accessTokenValidator.fetchUserIdFromAccessToken(token, response);
         if (StringUtils.isBlank(userId)) {
@@ -74,6 +77,8 @@ public class SearchServiceImpl implements SearchService {
             return errorResponse(response, HttpStatus.BAD_REQUEST, "One or more required fields (nlpSearchQuery, searchCategory, searchQuery) are missing or empty");
         }
 
+        // Categories sent in this request; categorySet is merged with earlier saves below.
+        Set<String> requestedCategories = new HashSet<>(categorySet);
         Map<String, Object> queryMap = new HashMap<>();
         queryMap.put(Constants.USERID, userId);
         List<Map<String, Object>> existingSearches = cassandraOperation.getRecordsByProperties(
@@ -125,6 +130,8 @@ public class SearchServiceImpl implements SearchService {
             response.getParams().setErrMsg("search request saved successfully");
             response.getParams().setStatus(Constants.SUCCESS);
             response.setResponseCode(HttpStatus.OK);
+            telemetryService.pushSearchEvent(userId, actualQuery, requestedCategories,
+                    searchQuery.get(Constants.CDATA), channel);
         } else {
             response.getParams().setErrMsg("Failed to save search query.");
             response.setResponseCode(HttpStatus.INTERNAL_SERVER_ERROR);

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public interface SearchService {
-    ApiResponse createUserRecentSearches(JsonNode searchQuery, String token);
+    ApiResponse createUserRecentSearches(JsonNode searchQuery, String token, String channel);
 
     ApiResponse readUserRecentSearches(String token);
 

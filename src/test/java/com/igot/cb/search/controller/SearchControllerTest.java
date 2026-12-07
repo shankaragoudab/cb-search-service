@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -48,10 +49,11 @@ class SearchControllerTest {
         ApiResponse mockResponse = new ApiResponse();
         mockResponse.setResponseCode(HttpStatus.OK);
         mockResponse.put("message", "Search created successfully");
-        when(searchService.createUserRecentSearches(any(), anyString())).thenReturn(mockResponse);
+        when(searchService.createUserRecentSearches(any(), anyString(), eq("org-1"))).thenReturn(mockResponse);
 
         mockMvc.perform(post("/search/v1/recent/create")
                         .header(Constants.X_AUTH_TOKEN, "test-token")
+                        .header(Constants.X_CHANNEL_ID, "org-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"query\":\"test\"}"))
                 .andExpect(status().isOk())

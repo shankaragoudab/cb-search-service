@@ -19,8 +19,9 @@ public class SearchController {
     }
 
     @PostMapping("/v1/recent/create")
-    public ResponseEntity<ApiResponse> createUserRecentSearches(@RequestBody JsonNode searchQuery, @RequestHeader(Constants.X_AUTH_TOKEN) String token) {
-        ApiResponse response = searchService.createUserRecentSearches(searchQuery,token);
+    public ResponseEntity<ApiResponse> createUserRecentSearches(@RequestBody JsonNode searchQuery, @RequestHeader(Constants.X_AUTH_TOKEN) String token,
+                                                                @RequestHeader(value = Constants.X_CHANNEL_ID, required = false) String channel) {
+        ApiResponse response = searchService.createUserRecentSearches(searchQuery, token, channel);
         return new ResponseEntity<>(response, response.getResponseCode());
     }
 

@@ -46,6 +46,9 @@ class SearchServiceImplTest {
     @Mock
     private CbServerProperties cbServerProperties;
 
+    @Mock
+    private TelemetryService telemetryService;
+
     @Test
     void createUserRecentSearches_savesSearchSuccessfully() throws JsonProcessingException {
         String token = "validToken";
@@ -66,10 +69,36 @@ class SearchServiceImplTest {
         when(cassandraOperation.insertRecord(anyString(), anyString(), anyMap()))
                 .thenReturn(mockApiResponse);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token, null);
 
         assertEquals(HttpStatus.OK, response.getResponseCode());
         assertEquals(Constants.SUCCESS, response.getParams().getStatus());
+        verify(telemetryService).pushSearchEvent(userId, "query1", Set.of("category1"), null, null);
+    }
+
+    @Test
+    void createUserRecentSearches_pushesTelemetryWithRequestedCategoriesAndCdata() throws JsonProcessingException {
+        String token = "validToken";
+        String userId = "user123";
+        JsonNode searchQuery = new ObjectMapper().readTree("{\"nlpSearchQuery\":\"AI\",\"searchCategory\":[\"external\"],"
+                + "\"searchQuery\":\"  AI   Basics \",\"cdata\":{\"id\":\"session-1\",\"type\":\"global-search\"}}");
+
+        when(accessTokenValidator.fetchUserIdFromAccessToken(eq(token), any(ApiResponse.class))).thenReturn(userId);
+        Map<String, Object> existing = new HashMap<>();
+        existing.put(Constants.SEARCH_QUERY, "ai basics");
+        existing.put(Constants.IS_ACTIVE, true);
+        existing.put(Constants.TIMESTAMP, 1L);
+        existing.put(Constants.SEARCH_CATEGORY, new HashSet<>(Set.of("course")));
+        when(cassandraOperation.getRecordsByProperties(anyString(), anyString(), anyMap(), isNull(), isNull()))
+                .thenReturn(List.of(existing));
+        ApiResponse dbResponse = new ApiResponse();
+        dbResponse.put(Constants.RESPONSE, Constants.SUCCESS);
+        when(cassandraOperation.insertRecord(anyString(), anyString(), anyMap())).thenReturn(dbResponse);
+
+        searchServiceImpl.createUserRecentSearches(searchQuery, token, "org-1");
+
+        verify(telemetryService).pushSearchEvent(userId, "ai basics", Set.of("external"),
+                searchQuery.get(Constants.CDATA), "org-1");
     }
 
     @Test
@@ -79,7 +108,7 @@ class SearchServiceImplTest {
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(eq(token), any(ApiResponse.class))).thenReturn(null);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token, null);
 
         assertEquals(HttpStatus.OK, response.getResponseCode());
     }
@@ -170,7 +199,7 @@ class SearchServiceImplTest {
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(eq(token), any(ApiResponse.class))).thenReturn(userId);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(null, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(null, token, null);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
         assertEquals(Constants.FAILED, response.getParams().getStatus());
@@ -185,7 +214,7 @@ class SearchServiceImplTest {
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(eq(token), any(ApiResponse.class))).thenReturn(userId);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token, null);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
         assertEquals(Constants.FAILED, response.getParams().getStatus());
@@ -273,7 +302,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "newCategory");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, actualQuery);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(Constants.SUCCESS, response.getParams().getStatus());
         verify(cassandraOperation, times(1)).deleteRecord(anyString(), anyString(), anyMap());
@@ -307,7 +336,7 @@ class SearchServiceImplTest {
 
         when(accessTokenValidator.fetchUserIdFromAccessToken(eq(token), any(ApiResponse.class))).thenReturn(userId);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQuery, token, null);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
         assertEquals(Constants.FAILED, response.getParams().getStatus());
@@ -343,7 +372,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "newCategory");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, actualQuery);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(Constants.SUCCESS, response.getParams().getStatus());
         verify(cassandraOperation, times(1)).deleteRecord(anyString(), anyString(), anyMap());
@@ -370,7 +399,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "category");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, "  java   course  ");
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(Constants.SUCCESS, response.getParams().getStatus());
         assertEquals(HttpStatus.OK, response.getResponseCode());
@@ -397,7 +426,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "category");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, "JaVa CoUrSe");
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(Constants.SUCCESS, response.getParams().getStatus());
         assertEquals(HttpStatus.OK, response.getResponseCode());
@@ -424,7 +453,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "category");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, "test query");
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getResponseCode());
         assertEquals("Failed to save search query.", response.getParams().getErrMsg());
@@ -460,7 +489,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "newCategory");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, actualQuery);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(Constants.SUCCESS, response.getParams().getStatus());
         verify(cassandraOperation, times(1)).deleteRecord(anyString(), anyString(), anyMap());
@@ -620,7 +649,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "category3");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, actualQuery);
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(Constants.SUCCESS, response.getParams().getStatus());
         verify(cassandraOperation, times(2)).deleteRecord(anyString(), anyString(), anyMap());
@@ -637,7 +666,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "category");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, "test query");
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
         assertEquals(Constants.FAILED, response.getParams().getStatus());
@@ -654,7 +683,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.NLP_SEARCH_QUERY_KEY, "nlp text");
         searchQueryJson.put(Constants.SEARCH_QUERY_KEY, "test query");
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
         assertEquals(Constants.FAILED, response.getParams().getStatus());
@@ -671,7 +700,7 @@ class SearchServiceImplTest {
         searchQueryJson.put(Constants.NLP_SEARCH_QUERY_KEY, "nlp text");
         searchQueryJson.put(Constants.SEARCH_CATEGORY_KEY, "category");
 
-        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token);
+        ApiResponse response = searchServiceImpl.createUserRecentSearches(searchQueryJson, token, null);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getResponseCode());
         assertEquals(Constants.FAILED, response.getParams().getStatus());

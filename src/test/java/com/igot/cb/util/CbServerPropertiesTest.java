@@ -15,4 +15,23 @@ class CbServerPropertiesTest {
         // Test getter
         assertEquals(10, properties.getRecentSearchesLimit());
     }
+
+    @Test
+    void testTelemetryGettersAndSetters() {
+        CbServerProperties properties = new CbServerProperties();
+
+        properties.setTelemetryRawTopic("dev.telemetry.raw");
+        properties.setTelemetryEnv("search");
+        properties.setTelemetryDefaultChannel("channel");
+        properties.setTelemetryPdataId("dev.cb.search.service");
+        properties.setTelemetryPdataPid("cb-search-service");
+        properties.setTelemetryPdataVer("1.0");
+
+        assertEquals("dev.telemetry.raw", properties.getTelemetryRawTopic());
+        assertEquals("search", properties.getTelemetryEnv());
+        assertEquals("channel", properties.getTelemetryDefaultChannel());
+        assertEquals("dev.cb.search.service", properties.getTelemetryPdataId());
+        assertEquals("cb-search-service", properties.getTelemetryPdataPid());
+        assertEquals("1.0", properties.getTelemetryPdataVer());
+    }
 }
